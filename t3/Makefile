@@ -35,12 +35,15 @@ SIMULADOR = $(RAIZ)/simulador_completo/bin/simulador
 SIM_SRC   = $(RAIZ)/simulador_completo/src
 BIBLIO    = $(RAIZ)/compilador_c/rt/biblioteca.asm
 
-.PHONY: ajuda disco limpar
+.PHONY: ajuda disco nucleo rodar tela testar limpar
 .SECONDARY:          # guarda os arquivos intermediários (ajudam a depurar)
 
 ajuda:
 	@echo "Comandos do T3 (rode dentro de t3/):"
-	@echo "  make disco      compila os programas de usuario e monta o disco"
+	@echo "  make rodar      compila tudo e roda o SO sem a tela do simulador"
+	@echo "  make tela       roda o SO no simulador com a tela (console, registradores)"
+	@echo "  make testar     roda todos os cenarios de teste (OK ou FALHOU)"
+	@echo "  make disco      so compila os programas de usuario e monta o disco"
 	@echo "  make limpar     apaga build/"
 	@echo ""
 	@echo "Parametros (valem em qualquer comando, ex.: make rodar QUANTUM=2):"
@@ -112,3 +115,46 @@ build/disco.img: build/gera_disco $(PROGRAMAS:%=build/programas/%.img)
 build/tabela_disco.h: build/disco.img
 
 disco: build/disco.img build/executor
+
+# ============================================================ NÚCLEO
+NUCLEO_C = so processos escalonador chamadas paginacao quadros disco console tempo
+
+# Cada configuração compila numa pasta própria, por exemplo
+# build/nucleo/e2-q4-i5000-f999-lru-init/. Assim, trocar um parâmetro
+# nunca roda um núcleo velho, e voltar a uma configuração não recompila.
+CONFIG = e$(ESCALONADOR)-q$(QUANTUM)-i$(INTERVALO)-f$(QUADROS)-$(SUBSTITUICAO)-$(PROGRAMA)
+NUCLEO = build/nucleo/$(CONFIG)
+
+# config.h: os parâmetros acima, para o C
+$(NUCLEO)/config.h:
+	@mkdir -p $(NUCLEO)
+	@echo "// config.h -- gerado pelo Makefile; nao editar" > $@
+	@echo "#define ESCALONADOR $(ESCALONADOR)" >> $@
+	@echo "#define QUANTUM $(QUANTUM)" >> $@
+	@echo "#define INTERVALO $(INTERVALO)" >> $@
+	@echo "#define QUADROS $(QUADROS)" >> $@
+	@echo "#define SUBSTITUICAO_FIFO 1" >> $@
+	@echo "#define SUBSTITUICAO_LRU 2" >> $@
+	@echo "#define SUBSTITUICAO SUBSTITUICAO_$(shell echo $(SUBSTITUICAO) | tr a-z A-Z)" >> $@
+	@echo "#define PRIMEIRO_PROGRAMA PROG_$(shell echo $(PROGRAMA) | tr a-z A-Z)" >> $@
+
+# cada arquivo do núcleo vira um .asm
+$(NUCLEO)/%.asm: nucleo/%.c nucleo/so.h $(NUCLEO)/config.h build/programas.h build/tabela_disco.h
+	$(MCC) -I$(NUCLEO) -Ibuild -Inucleo $< -o $@
+
+# junta BIOS + ponte + núcleo; fim.asm por último marca onde o núcleo acaba
+$(NUCLEO)/so.mob: $(NUCLEO_C:%=$(NUCLEO)/%.asm) nucleo/ponte.asm nucleo/fim.asm
+	$(MONTADOR) $(RAIZ)/bios_mancha/src/bios.asm nucleo/ponte.asm \
+	    $(NUCLEO_C:%=$(NUCLEO)/%.asm) nucleo/fim.asm -o $@
+
+nucleo: $(NUCLEO)/so.mob
+
+# ============================================================ RODAR E TESTAR
+rodar: $(NUCLEO)/so.mob build/disco.img build/executor
+	build/executor -n 20000000 -D build/disco.img $(NUCLEO)/so.mob $(ENTRADA)
+
+tela: $(NUCLEO)/so.mob build/disco.img
+	$(SIMULADOR) $(NUCLEO)/so.mob -D build/disco.img
+
+testar: build/disco.img build/executor
+	sh testes/testar.sh
