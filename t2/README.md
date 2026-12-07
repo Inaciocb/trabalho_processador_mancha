@@ -24,7 +24,7 @@ pequena em assembly cuida do que o C do mcc não alcança.
 
 ## O que foi entregue
 
-Arquivos criados nesta entrega (tudo em `so/`):
+Arquivos criados nesta entrega (tudo em `t2/`, que na entrega se chamava `so/`):
 
 | arquivo | conteúdo |
 |---|---|
@@ -39,7 +39,7 @@ Arquivos criados nesta entrega (tudo em `so/`):
 | `tests/` | testes nativos (GCC) da lógica do núcleo, com portas e ponte simuladas |
 | `resultados/` | saída de cada configuração e `resumo.txt` |
 
-Mudanças fora de `so/`:
+Mudanças fora de `t2/`:
 
 - `bios_mancha/` foi trazida do repositório da disciplina (`mancha-master`),
   junto com a versão mais nova do `mcc`, que tem ponteiros de função.
@@ -47,13 +47,13 @@ Mudanças fora de `so/`:
   `""` gerava uma linha `0` solta no assembly, e o montador recusava o arquivo.
 - `simulador_completo/Makefile`: regra para montar o `teste_aleatorio.asm`
   do T1 junto com o `gera_aleatorio.asm`.
-- `Makefile` da raiz: passa a compilar também `so/`.
+- `Makefile` da raiz: passa a compilar também `t2/`.
 
 ## Como compilar e rodar
 
 ```sh
 make                      # na raiz: simulador, mcc, BIOS e SO
-cd so
+cd t2
 make roda                 # roda sem interface, com entrada simulada
 make relatorio            # roda todas as configurações do relatório
 ```
@@ -375,7 +375,7 @@ bloqueia, então não tem tempo de resposta (`-`).
 ## Validação
 
 Testes de regressão da lógica do núcleo, com portas e ponte simuladas
-(requer GCC; não usa o mcc), a partir de `so/`:
+(requer GCC; não usa o mcc), a partir de `t2/`:
 
 ```sh
 gcc -std=gnu11 -Wno-pointer-to-int-cast -Itests tests/nucleo.c -o /tmp/teste-nucleo

@@ -131,8 +131,7 @@ Os mesmos do simulador do Mancha Mínimo:
 
 ## T1 — gerador de números pseudoaleatórios
 
-Entrega do T1: arquivos `gera_aleatorio.asm` e `teste_aleatorio.asm` (ambos em
-`exemplos/`), descritos na lista abaixo.
+Entrega do T1: os arquivos foram movidos para [`../t1/`](../t1/README.md).
 
 ## Exemplos (`exemplos/`)
 
