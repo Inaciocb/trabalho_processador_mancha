@@ -37,7 +37,7 @@ SIMULADOR = $(RAIZ)/simulador_completo/bin/simulador
 SIM_SRC   = $(RAIZ)/simulador_completo/src
 BIBLIO    = $(RAIZ)/compilador_c/rt/biblioteca.asm
 
-.PHONY: ajuda disco nucleo rodar tela testar limpar
+.PHONY: ajuda disco nucleo rodar tela testar relatorio limpar
 .SECONDARY:          # guarda os arquivos intermediários (ajudam a depurar)
 
 ajuda:
@@ -45,6 +45,7 @@ ajuda:
 	@echo "  make rodar      compila tudo e roda o SO sem a tela do simulador"
 	@echo "  make tela       roda o SO no simulador com a tela (console, registradores)"
 	@echo "  make testar     roda todos os cenarios de teste (OK ou FALHOU)"
+	@echo "  make relatorio  gera resultados/escalonadores.txt e resultados/paginacao.txt"
 	@echo "  make disco      so compila os programas de usuario e monta o disco"
 	@echo "  make limpar     apaga build/"
 	@echo ""
@@ -160,3 +161,6 @@ tela: $(NUCLEO)/so.mob build/disco.img
 
 testar: build/disco.img build/executor
 	sh testes/testar.sh
+
+relatorio: build/disco.img build/executor
+	sh relatorio.sh

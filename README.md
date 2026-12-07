@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | [`t1/`](t1/README.md) | T1: programas em assembly (número aleatório, relógio) | `make -C t1 rodar PROGRAMA=gera_aleatorio` |
 | [`t2/`](t2/README.md) | T2: mini SO com processos, escalonadores e chamadas de sistema | `make -C t2 roda` |
-| `t3/` | T3: o SO do T2 com paginação (em construção) | `make -C t3 ajuda` |
+| [`t3/`](t3/README.md) | T3: o SO do T2 com paginação, carga sob demanda e substituição FIFO/LRU | `make -C t3 rodar` |
 | `enunciados/` | enunciados dos trabalhos e o manual da CPU (`mancha.pdf`) | |
 
 As pastas `simulador_completo/` (CPU, montador, simulador), `compilador_c/`

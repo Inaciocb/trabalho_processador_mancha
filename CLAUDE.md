@@ -14,8 +14,7 @@ manual da CPU em `enunciados/mancha.pdf` (seção 8 = paginação).
 | `bios_mancha/` | Firmware: `src/bios.asm` (vetor, drivers, `trap 7` + `tabela_syscalls`) e exemplos (`multitarefa_c`, `paginacao_usuario*`, `paginacao_disco*`). `README.md` é a referência técnica principal | Só ler |
 | `t1/` | **T1** (gera_aleatorio, mede_execucao, le_relogio, teste_aleatorio) + README + Makefile | Concluído |
 | `t2/` | **T2** (antes `so/`): mini SO (processos, 3 escalonadores, bloqueio, métricas). `t2/README.md` documenta arquitetura e decisões | Concluído, congelado |
-| `t3/` | **T3 legível** em construção (plano em `docs/plano-t3.md`, ledger em `.superpowers/sdd/plano-t3/progress.md`) | Sim |
-| `so3/` | T3 antigo, só referência; apagado na Tarefa 8 do plano | Não |
+| `t3/` | **T3** legível: Partes I, II e III prontas (plano em `docs/plano-t3.md`). `t3/README.md` é a referência | Sim |
 | `enunciados/` | PDFs dos trabalhos e `mancha.pdf` | — |
 | `aulas/` | material de estudo do usuário, **ignorado pelo git**, máx. ~400 linhas no total; atualizado a cada tarefa do plano | Sim |
 
@@ -48,11 +47,12 @@ mudanças reais; não commitar sem o usuário pedir.
 
 ## Estado atual do T3 (dez/2026)
 
-- Partes I e II implementadas (commits "T3 etapa 5: paginação sob demanda do código",
-  testes de proteção). Programa `varios` + alvo `make varios` em andamento (não commitado).
-- **Parte III ainda não começou**: não há FIFO/LRU, nem escrita de volta ao disco,
-  nem limite configurável de quadros, nem relatório de paginação.
-  `aloca_quadro()` hoje simplesmente devolve -1 quando acaba.
+- Partes I, II e III implementadas em `t3/`, 14 cenários em `make testar`, relatório em
+  `t3/resultados/`. O T3 antigo (`so3/`) foi removido do git (está no histórico).
+- Decisões que diferem do enunciado ao pé da letra (explicadas no código e nas aulas):
+  só páginas de **código** são vítimas e nada volta ao disco (código é só leitura; dados
+  não podem ser recarregados porque a CPU não guarda o endereço de dados que faltou);
+  `INTERVALO` padrão 10000 (o núcleo legível passa de 5000 instruções seguidas).
 
 ## Fatos do hardware que sempre importam
 
@@ -75,72 +75,78 @@ mudanças reais; não commitar sem o usuário pedir.
 - Relógio portas 0x20–0x23 (contador/limite), controlador de interrupções 0x30.
   Tempos medidos em instruções.
 
-## Arquitetura do `so3/`
+## Arquitetura do `t3/`
 
-- `src/so.c` (~1300 linhas, C do mcc): núcleo inteiro. Único ponto de entrada
-  `so_trata_interrupcao(irq, quadro)`: salva contexto → trata → `trata_pendencias` →
-  `escalona` → `despacha`. Contexto salvo "preguiçoso" (só copia ao trocar de processo;
-  `regs` aponta o quadro vivo).
-  - Processos: `struct processo tabela[MAX_PROC=8]`, `atual` (-1 = nenhum/ocioso),
-    fila de prontos via `prox`, métricas em `registros[MAX_REG=24]` (sobrevivem à morte).
-  - Memória: `monta_memoria` (tabela de páginas + dados do disco + pilha na entrada 255),
-    `trata_falta` (carrega página de código, espelha em 128+pag como só leitura,
-    corrige `ip-2` se a página começa no meio de instrução — `pagina_cruza`),
-    `libera_memoria`, `trata_excecao` (mata processo ou PÂNICO se no núcleo).
-  - Escalonadores escolhidos por `#if ESCALONADOR` (1 simples, 2 RR, 3 prioridade).
-- `src/mem.c/.h`: gerenciador de quadros (pilha de livres). `MAX_QUADROS=128`:
-  só os primeiros 64 KB são alcançáveis (ponteiros de 16 bits, núcleo sem paginação);
-  `QUADRO_LIMITE=104` (0xD000, acima ficam as pilhas da BIOS). Os quadros livres
-  começam em `fim_nucleo()` (`src/fim_nucleo.asm`, montado por último).
-- `src/ponte.asm`: o que o C não faz — instala entradas no vetor/`tabela_syscalls`/
-  `retomada_escalonador`, portas, `halt`, laço ocioso, `disco_le`, `zera_quadro`.
-  Duas convenções: BIOS (args em r0..r3) e mcc (args na pilha, rótulos `_f_<nome>`).
-- `src/so_chamadas.h`: números das chamadas e `PROG_*` (índice do programa no disco).
-  **Duplicado** em `usuario/runtime_so.asm` — manter em sincronia.
-- `usuario/`: programas de teste em C (`init`, `calc`, `eco`, `misto`, `eterno`,
-  `invasor`, `ola`, `protecao`, `vetor`, `autocod`, `salto`, `pilha`, `gemeo`, `varios`)
-  + `lib_usuario.c`, `so.h`, `runtime_so.asm`, `entrada.asm` (cabeçalho: endereço 4 =
-  tamanho, 6 = início dos dados), `inicio_dados.asm`, `fim.asm`.
-- `ferramentas/`: `gera_disco.sh` (gera `build/usuario/disco.img` e
-  `programas_disco.h` com `prog_setor`, `prog_codigo`, `prog_dados`, `prog_dados_ini`,
-  `pagina_cruza`...), `confere_disco.sh`, `cruza_paginas.c`, `executor.c`
-  (simulador sem interface, para rodar e coletar saída).
-- `tests/`: testes nativos (`mem.c`, `nucleo.c`) compilados com cc do host.
-- `resultados/` + `relatorio.sh`: relatório de configurações (vindo do T2).
+- `nucleo/so.h`: o índice — constantes, structs e o protótipo de **toda** função, por
+  arquivo. O mcc não tem `extern`: cada global é privada do seu arquivo (e o nome tem de
+  ser único no programa inteiro, senão a montagem quebra); os arquivos conversam só por
+  funções.
+- `nucleo/so.c`: `so_trata_interrupcao(irq, quadro)` em 5 passos: `salva_contexto` →
+  trata (relógio/chamada/console/`trata_excecao`) → `trata_pendencias` → fim do sistema
+  (`imprime_metricas`) → `escalona` + `restaura_contexto`. O contexto é copiado nos dois
+  sentidos a toda interrupção; sem processo, roda `so_ocioso` (sr=0xA000).
+- `processos.c` (tabela de 8, pid de série, `muda_estado` avisa as métricas),
+  `escalonador.c` (fila via `proximo`; `#if ESCALONADOR`), `chamadas.c` (5 chamadas; E/S
+  sempre bloqueia), `metricas.c` (24 registros que sobrevivem à morte), `console.c`,
+  `tempo.c` (`struct t32` = a*10000+b; `ja_adiantado` trata o relógio que zera com o
+  núcleo rodando).
+- `paginacao.c`: `cria_memoria_do_processo` (tabela, pilha na página 127, dados do disco;
+  código ausente), `mapeia_codigo` (entrada pag + espelho 128+pag, só leitura),
+  `libera_memoria_do_processo` (percorre a tabela), `trata_falta_de_pagina` (7 perguntas;
+  `ip-2` se a página "começa no meio").
+- `quadros.c`: info por quadro {uso, dono, pagina, idade}; livres numa pilha; `fila_codigo`
+  (quadros de código em ordem de chegada; devolver só marca `fila_suja`, a fila é
+  compactada antes de usar); vítima FIFO = cabeça, LRU = menor idade; `envelhece_quadros`
+  a cada tique; página nova entra com idade 255. Quadros alcançáveis: do fim do núcleo
+  (`fim.asm`) até 103 (0xD000 = pilhas da BIOS), limitados por `QUADROS`.
+- `disco.c` + `build/tabela_disco.h` (gerada por `ferramentas/gera_disco.c`): setores de
+  código e de dados de cada programa, nome, lista `meio_programa/meio_pagina`.
+- `ponte.asm`: `_kernel_inicio` (vetor, `tabela_syscalls`, `retomada_escalonador`),
+  pontos de entrada, portas, `copia_quadro`, `zera_quadro`, `disco_le`, `para`,
+  `so_ocioso`. Convenções: BIOS (args em r0..r3) e mcc (pilha, `_f_<nome>`).
+- `programas/`: `init calc eco misto eterno invasor ola protecao vetor autocod salto pilha
+  gemeo varios cruza grande`; `base/` tem `entrada.asm` (palavra 4 = fim do código, 6 =
+  fim dos dados), `inicio_dados.asm` (`.org 0x8000`), `fim.asm`, `so.h`,
+  `biblioteca_usuario.c`, `runtime_so.asm`. Código e dados nunca dividem página.
+- `testes/testar.sh`: `cenario <nome> "<params>" <regex>...`; também falha se o maior
+  trecho do núcleo ≥ INTERVALO. Saídas em `build/testes/<nome>.txt`.
 
 ### Adicionar um programa de usuário
-1. Criar `usuario/<nome>.c` (`#include "lib_usuario.c"`, `int main(void)`).
-2. Acrescentar `PROG_<NOME>` em `src/so_chamadas.h` e atualizar `N_PROGRAMAS`.
-3. Acrescentar o nome em `PROGRAMAS` no `Makefile` **na mesma ordem** (gera_disco confere).
+1. Criar `programas/<nome>.c` (`#include "biblioteca_usuario.c"`, `int main(void)`).
+2. Pôr o nome no **fim** de `PROGRAMAS` no `t3/Makefile` (a posição vira `PROG_<NOME>` em
+   `build/programas.h`, gerado).
 
-## Build e execução (dentro de `so3/`)
+## Build e execução (dentro de `t3/`)
 
 ```sh
-make                                  # núcleo build/so.mob + disco + executor
-make ESCALONADOR=3 QUANTUM=2 roda     # roda sem interface com outra config
-make roda PRIMEIRO=protecao           # = make protecao  (primeiro processo ≠ init)
-make varios
-make testes                           # testes nativos + autoteste de memória no boot
-make confere-disco
-make relatorio
+make                                  # ajuda: comandos e parâmetros
+make rodar                            # roda sem interface (executor)
+make rodar ESCALONADOR=3 QUANTUM=2 PROGRAMA=protecao QUADROS=10 SUBSTITUICAO=fifo
+make tela                             # simulador com interface
+make testar                           # 14 cenários
+make relatorio                        # resultados/escalonadores.txt e paginacao.txt
 ```
-Cada configuração compila em `build/e<E>-q<Q>-i<I>-b<B>[-m][-<prog>]/`.
-Para depurar, os intermediários ficam em `build/usuario/` (`.asm`, `.mob`, `.full`, `.bin`).
+Cada configuração compila em `build/nucleo/e<E>-q<Q>-i<I>-f<QUADROS>-<subst>-<prog>/`.
+Intermediários dos programas em `build/programas/`. O make do macOS compara horários com
+resolução de 1 s: ao trocar um arquivo e recompilar no mesmo segundo, use `make -B`.
 Se mexer em `compilador_c` ou `simulador_completo`, recompilar com `make` nessas pastas.
 
 ## Armadilhas do mcc (C restrito)
 
 - Só `int` (16 bits com sinal), `char` (sem sinal), ponteiros, arrays, structs.
   Sem `unsigned`/`long`/`short`/`float`, sem `enum`/`union`, sem struct por valor.
-  (Para o contador `unsigned` do LRU, usar `int` e tratar o bit 15 com cuidado:
-  `>>` é sempre lógico no mcc.)
+  `>>` é sempre lógico no mcc (bom para `ip >> 9` quando ip ≥ 0x8000). Atribuição de
+  struct (`*t = u;`) funciona (copia byte a byte).
 - Sem `switch`/`case` nem `goto` (usar `if`/`else if`). Inicializador de global só
   constante; array `char[]` precisa do tamanho explícito. (Declaração no meio do bloco
   e `for (int i...)` são aceitos, mas o código do projeto declara tudo no início.)
 - Tempos de 32 bits usam `struct t32` com `t32_soma`/`t32_sub`/`t32_div`.
 - Sem `printf` no núcleo: usar `k_puts`, `k_int`, `k_hex`, `k_putc`.
-- O mcc não otimiza: núcleo é caro (30–60% das instruções). `INTERVALO` precisa ser
-  maior que o maior trecho do núcleo.
+- O mcc não otimiza: núcleo é caro (30–60% das instruções; ~46 instruções por volta
+  de laço que indexa vetor de struct). `INTERVALO` precisa ser maior que o maior trecho
+  do núcleo (o `executor` mostra; `testar.sh` confere).
+- O pré-processador não expande linha muito longa (várias macros grandes numa linha só
+  dão erros estranhos): uma macro grande por linha.
 
 ## Como trabalhar com o usuário
 

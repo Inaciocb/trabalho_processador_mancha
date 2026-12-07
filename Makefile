@@ -6,9 +6,9 @@
 #   make            compila ferramentas e trabalhos
 #   make clean      apaga o que foi gerado
 
-.PHONY: all simulador_completo compilador_c bios_mancha t1 t2 so3 clean
+.PHONY: all simulador_completo compilador_c bios_mancha t1 t2 t3 clean
 
-all: simulador_completo compilador_c bios_mancha t1 t2 so3
+all: simulador_completo compilador_c bios_mancha t1 t2 t3
 
 simulador_completo:
 	$(MAKE) -C simulador_completo all
@@ -25,12 +25,12 @@ t1: simulador_completo
 t2: simulador_completo compilador_c
 	$(MAKE) -C t2 all
 
-# T3 antigo, apagado quando o t3/ novo estiver pronto
-so3: simulador_completo compilador_c
-	$(MAKE) -C so3 all
+# T3: programas de usuário e disco (o núcleo compila no make rodar/testar)
+t3: simulador_completo compilador_c
+	$(MAKE) -C t3 disco
 
 clean:
-	$(MAKE) -C so3 clean
+	$(MAKE) -C t3 limpar
 	$(MAKE) -C t2 clean
 	$(MAKE) -C compilador_c clean
 	$(MAKE) -C bios_mancha clean

@@ -1,0 +1,42 @@
+Paginacao: programa grande, round-robin, quantum 4, relogio a cada 10000 instrucoes
+(quadros = limite de quadros para o processo: tabela + dados + pilha + codigo)
+
+algoritmo quadros  faltas substituicoes  tempo total  terminou
+fifo           30      13             0       862701       sim
+fifo           25      13             0       862236       sim
+fifo           20      13             0       861771       sim
+fifo           18      13             0       861585       sim
+fifo           16      13             0       861399       sim
+fifo           14      42            31       967538       sim
+fifo           12      45            36       973171       sim
+fifo           11      46            38       965037       sim
+fifo           10      51            44       987456       sim
+fifo            9      51            45       984188       sim
+fifo            8      60            55      1007182       sim
+fifo            7     101            97      1108301       sim
+fifo            6     125           122      1162112       sim
+fifo            5     872           870      3377327       sim
+fifo            4       -             -            -       nao
+fifo            3       -             -            -       nao
+
+fifo: menor numero de quadros em que o grande terminou = 5
+
+lru            30      13             0      1182151       sim
+lru            25      13             0      1181686       sim
+lru            20      13             0      1181386       sim
+lru            18      13             0      1181425       sim
+lru            16      13             0      1181444       sim
+lru            14      23            12      1194003       sim
+lru            12      30            21      1179159       sim
+lru            11      34            26      1169913       sim
+lru            10      34            27      1138284       sim
+lru             9      40            34      1129633       sim
+lru             8      59            54      1162030       sim
+lru             7     119           115      1317805       sim
+lru             6     245           242      1664150       sim
+lru             5     830           828      3660053       sim
+lru             4       -             -            -       nao
+lru             3       -             -            -       nao
+
+lru: menor numero de quadros em que o grande terminou = 5
+
