@@ -28,6 +28,15 @@ cenario() {
             return
         fi
     done
+    # o núcleo roda com interrupções desligadas: se ficar mais que INTERVALO
+    # instruções seguidas lá dentro, um tique do relógio se perde
+    intervalo=$(grep -ao 'relogio a cada [0-9]*' "$saida" | grep -o '[0-9]*$')
+    trecho=$(grep -ao 'maior trecho continuo no nucleo: [0-9]*' "$saida" | grep -o '[0-9]*$')
+    if [ -n "$intervalo" ] && [ -n "$trecho" ] && [ "$trecho" -ge "$intervalo" ]; then
+        echo "FALHOU $nome: nucleo ficou $trecho instrucoes seguidas sem interrupcao (INTERVALO = $intervalo)"
+        falhas=$((falhas + 1))
+        return
+    fi
     echo "OK     $nome"
 }
 
@@ -71,6 +80,21 @@ cenario varios "PROGRAMA=varios" \
 # e os quadros que ele já tinha pego voltam (nada vaza)
 cenario varios_poucos_quadros "PROGRAMA=varios QUADROS=22" \
     '\[SO\] fim pid 3 \(gemeo\)' '\[SO\] fim pid 1 \(varios\)' 'quadros em uso no fim: +0'
+
+# ---------------------------------------------------------------- Parte II
+
+# código chega página a página: cada processo tem pelo menos 1 falta
+cenario demanda "" \
+    '\[SO\] fim pid 2 \(calc\), [1-9][0-9]* faltas de pagina' \
+    '\[SO\] fim pid 1 \(init\), [1-9][0-9]* faltas de pagina' \
+    'faltas de pagina: +[1-9]'
+
+# instrução de 4 bytes partida entre duas páginas: depois de carregar a 2ª
+# página o SO volta o ip 2 bytes. (Só o cruza roda, então a linha que ele
+# escreve não sai misturada com a de outro processo.)
+cenario cruza "PROGRAMA=cruza" \
+    'cruza: soma = 256 ' \
+    '\[SO\] fim pid 1 \(cruza\), [0-9]+ faltas de pagina'
 
 # ---------------------------------------------------------------- resumo
 echo ""

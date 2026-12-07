@@ -9,8 +9,10 @@
 ESCALONADOR ?= 2
 # quantum, em interrupções de relógio
 QUANTUM ?= 4
-# instruções entre duas interrupções de relógio
-INTERVALO ?= 5000
+# instruções entre duas interrupções de relógio. Tem de ser maior que o
+# maior trecho que o núcleo roda sem interrupções (o executor mostra:
+# "maior trecho continuo no nucleo"); senão um tique do relógio se perde.
+INTERVALO ?= 10000
 # máximo de quadros físicos para os processos (999 = todos os que existem)
 QUADROS ?= 999
 # algoritmo de substituição de páginas: fifo ou lru
@@ -24,7 +26,7 @@ ENTRADA ?= -e 300000:ola -e 900000:mundo -e 2000000:fim
 # programas de usuário; a posição na lista é o número do programa
 # (PROG_INIT = 0, PROG_CALC = 1...). Programa novo entra no FIM da lista.
 PROGRAMAS = init calc eco misto eterno invasor ola protecao vetor autocod \
-            salto pilha gemeo varios
+            salto pilha gemeo varios cruza
 
 # ============================================================ FERRAMENTAS
 RAIZ      = ..
