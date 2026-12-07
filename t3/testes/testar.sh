@@ -54,6 +54,24 @@ cenario init "" \
 cenario init_prioridade "ESCALONADOR=3" '\[SO\] fim pid 1 \(init\)'
 cenario init_simples    "ESCALONADOR=1" '\[SO\] fim pid 1 \(init\)'
 
+# escrita no código -> int 1; salto e pilha fora do mapa -> int 5; a máquina continua
+cenario protecao "PROGRAMA=protecao" \
+    '\[SO\] pid 2 \(vetor\) morto: escrita proibida \(int 1\)' \
+    '\[SO\] pid 3 \(autocod\) morto: escrita proibida \(int 1\)' \
+    '\[SO\] pid 4 \(salto\) morto: pagina ausente \(int 5\)' \
+    '\[SO\] pid 5 \(pilha\) morto: pagina ausente \(int 5\)' \
+    '\[SO\] fim pid 6 \(gemeo\)' '\[SO\] fim pid 7 \(gemeo\)' \
+    '\[SO\] fim pid 1 \(protecao\)' 'quadros em uso no fim: +0'
+
+# o mesmo binário vira 7 processos ao mesmo tempo (limite da tabela)
+cenario varios "PROGRAMA=varios" \
+    '\[SO\] fim pid 8 \(gemeo\)' '\[SO\] fim pid 1 \(varios\)' 'quadros em uso no fim: +0'
+
+# a memória acaba no meio da criação do 4º processo: SO_CRIA_PROC devolve -1
+# e os quadros que ele já tinha pego voltam (nada vaza)
+cenario varios_poucos_quadros "PROGRAMA=varios QUADROS=22" \
+    '\[SO\] fim pid 3 \(gemeo\)' '\[SO\] fim pid 1 \(varios\)' 'quadros em uso no fim: +0'
+
 # ---------------------------------------------------------------- resumo
 echo ""
 if [ $falhas -eq 0 ]; then
