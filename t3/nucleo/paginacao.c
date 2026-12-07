@@ -47,17 +47,18 @@ void desmapeia_codigo(int i, int pagina)
 }
 
 // A página de código foi usada desde a última pergunta? A CPU liga o bit de
-// acesso sozinha; nós lemos e desligamos (usado pelo LRU, Parte III).
+// acesso sozinha, na entrada que usou: a de instrução (executar) ou o
+// espelho (ler). Nós olhamos as duas e desligamos (LRU, Parte III).
 int pagina_foi_acessada(int i, int pagina)
 {
     int *tabela;
+    int usada;
 
     tabela = tabela_do_processo(i);
-    if ((tabela[pagina] & BIT_ACESSO) == 0) {
-        return 0;
-    }
+    usada = ((tabela[pagina] | tabela[ENTRADA_DADOS + pagina]) & BIT_ACESSO) != 0;
     tabela[pagina] = tabela[pagina] & ~BIT_ACESSO;
-    return 1;
+    tabela[ENTRADA_DADOS + pagina] = tabela[ENTRADA_DADOS + pagina] & ~BIT_ACESSO;
+    return usada;
 }
 
 // faltou memória no meio da criação: devolve o que já foi pego

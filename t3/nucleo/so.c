@@ -98,6 +98,9 @@ void so_trata_interrupcao(int irq, int *quadro)
     if (irq == INT_RELOGIO) {
         tempo_tique();
         escalonador_relogio();
+#if SUBSTITUICAO == SUBSTITUICAO_LRU
+        envelhece_quadros();
+#endif
     } else if (irq == INT_CHAMADA) {
         trata_chamada();
     } else if (irq == INT_CONSOLE) {

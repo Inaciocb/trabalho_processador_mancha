@@ -26,7 +26,7 @@ ENTRADA ?= -e 300000:ola -e 900000:mundo -e 2000000:fim
 # programas de usuário; a posição na lista é o número do programa
 # (PROG_INIT = 0, PROG_CALC = 1...). Programa novo entra no FIM da lista.
 PROGRAMAS = init calc eco misto eterno invasor ola protecao vetor autocod \
-            salto pilha gemeo varios cruza
+            salto pilha gemeo varios cruza grande
 
 # ============================================================ FERRAMENTAS
 RAIZ      = ..

@@ -176,6 +176,8 @@ int  pega_quadro(int dono, int uso, int pagina);   // número do quadro, ou -1
 void devolve_quadro(int q);
 int  quadros_total(void);
 int  quadros_em_uso(void);
+int  escolhe_vitima(void);               // Parte III: quadro de código, ou -1
+void envelhece_quadros(void);            // Parte III: LRU, a cada tique
 
 // ---------------------------------------------------------------- paginacao.c
 int  cria_memoria_do_processo(int i);    // 0 = ok, -1 = sem memória
