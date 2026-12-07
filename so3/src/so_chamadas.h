@@ -28,6 +28,7 @@
 #define PROG_SALTO    10
 #define PROG_PILHA    11
 #define PROG_GEMEO    12
-#define N_PROGRAMAS   13
+#define PROG_VARIOS   13
+#define N_PROGRAMAS   14
 
 #endif

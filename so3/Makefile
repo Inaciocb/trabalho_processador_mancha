@@ -10,6 +10,7 @@
 #   make confere-disco           confere o disco contra as imagens
 #   make testes                  testes nativos e autoteste de memória no boot
 #   make protecao                cenário de proteção de memória (PRIMEIRO=protecao)
+#   make varios                  vários processos do mesmo binário até esgotar (PRIMEIRO=varios)
 #
 # ESCALONADOR: 1 = simples (parte I), 2 = round-robin, 3 = prioridade
 # QUANTUM:     em interrupções de relógio (até 32)
@@ -45,11 +46,11 @@ CFG = build/e$(ESCALONADOR)-q$(QUANTUM)-i$(INTERVALO)-b$(BLOQUEIO)$(if $(filter 
 
 # programas de usuário, na ordem dos PROG_* de src/so_chamadas.h (o
 # gera_disco.sh confere)
-PROGRAMAS = init calc eco misto eterno invasor ola protecao vetor autocod salto pilha gemeo
+PROGRAMAS = init calc eco misto eterno invasor ola protecao vetor autocod salto pilha gemeo varios
 UDIR      = build/usuario
 DISCO     = $(UDIR)/disco.img
 
-.PHONY: all roda protecao relatorio disco confere-disco testes clean FORCE
+.PHONY: all roda protecao varios relatorio disco confere-disco testes clean FORCE
 
 all: build/so.mob $(EXECUTOR) disco
 
@@ -151,6 +152,9 @@ testes: $(EXECUTOR) disco
 
 protecao:
 	$(MAKE) roda PRIMEIRO=protecao
+
+varios:
+	$(MAKE) roda PRIMEIRO=varios
 
 relatorio: $(EXECUTOR) disco
 	./relatorio.sh

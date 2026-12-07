@@ -796,7 +796,7 @@ void trata_chamada(void)
 char *nome_irq(int irq)
 {
     if (irq == 0) return "trap 0 (boot)";
-    if (irq == 1) return "violacao de segmento";
+    if (irq == 1) return "violacao de protecao (escrita em pagina so de leitura)";
     if (irq == 2) return "instrucao privilegiada";
     if (irq == 3) return "divisao por zero";
     if (irq == 4) return "instrucao ilegal";
@@ -868,6 +868,11 @@ int trata_falta(int *quadro)
         return 0;
     }
     tp[pag] = PG_LEITURA | q;
+    // espelho na metade de dados, também só leitura: ler o próprio código
+    // funciona e escrever nele dá a interrupção 1 (não a 5), como pede o
+    // enunciado. As páginas de dados começam depois do código, então o
+    // espelho nunca cobre uma entrada de dados.
+    tp[PG_DADOS + pag] = PG_LEITURA | q;
     if ((ip & (TAM_QUADRO - 1)) == 0 && pagina_cruza[prog_cruza_ini[p->prog] + pag]) {
         quadro[Q_IP] = ip - 2;
         n_cruzadas = n_cruzadas + 1;
