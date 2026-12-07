@@ -213,13 +213,17 @@ _f_zera_quadro:
         ld      r1, (bp+4)
         shl     r1, 9                   ; endereço = q * 512
         ld      r2, 0
-        ld      r3, 64                  ; 64 voltas de 8 bytes
+        ld      r3, 32                  ; 32 voltas de 16 bytes
 _zq_laco:
         st      r2, (r1)
         st      r2, (r1+2)
         st      r2, (r1+4)
         st      r2, (r1+6)
-        add     r1, 8
+        st      r2, (r1+8)
+        st      r2, (r1+10)
+        st      r2, (r1+12)
+        st      r2, (r1+14)
+        add     r1, 16
         add     r3, -1
         cmp     r3, 0
         jmpc    ne, _zq_laco

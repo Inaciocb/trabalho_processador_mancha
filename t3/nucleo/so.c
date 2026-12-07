@@ -40,6 +40,7 @@ void restaura_contexto(int *quadro)
     } else {
         copia_quadro(quadro_ocioso, quadro);
     }
+    metricas_cpu_ociosa(i < 0);
 }
 
 char *nome_interrupcao(int irq)
@@ -90,6 +91,7 @@ void trata_excecao(int irq, int *quadro)
 void so_trata_interrupcao(int irq, int *quadro)
 {
     // 1. salva o processo interrompido
+    metricas_interrupcao(irq);
     salva_contexto(quadro);
 
     // 2. trata a interrupção
@@ -110,6 +112,7 @@ void so_trata_interrupcao(int irq, int *quadro)
     // 4. fim do sistema
     if (sistema_terminou()) {
         k_puts("\n[SO] fim do sistema\n");
+        imprime_metricas();
         para();
     }
 
@@ -149,6 +152,7 @@ void so_inicia(int *quadro)
 
     processos_inicia();
     escalonador_inicia();
+    metricas_inicia();
     quadros_inicia();
 
     if (cria_processo(PRIMEIRO_PROGRAMA) < 0) {

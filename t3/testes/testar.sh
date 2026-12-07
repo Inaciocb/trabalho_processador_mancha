@@ -45,7 +45,10 @@ cenario init "" \
     '\[SO\] fim pid 3 \(eco\)' \
     '\[SO\] fim pid 5 \(eterno\)' \
     '\[SO\] fim pid 7 \(ola\)' \
-    '\[SO\] fim pid 1 \(init\)'
+    '\[SO\] fim pid 1 \(init\)' \
+    'processos criados: +7' \
+    'tempo total: +[0-9]+ instr' \
+    'quadros em uso no fim: +0'
 
 # o mesmo, com os outros dois escalonadores
 cenario init_prioridade "ESCALONADOR=3" '\[SO\] fim pid 1 \(init\)'

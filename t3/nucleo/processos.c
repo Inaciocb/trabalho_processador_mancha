@@ -14,6 +14,7 @@ struct processo tabela_processos[MAX_PROCESSOS];
 int atual;              // índice do processo na CPU; -1 = nenhum
 int proximo_pid;
 int fim_do_sistema;     // o processo 1 morreu?
+int registradores_zerados[16];
 
 void processos_inicia(void)
 {
@@ -72,9 +73,14 @@ int indice_livre(void)
     return -1;
 }
 
+// toda mudança de estado passa por aqui, para as métricas contarem o tempo
 void muda_estado(int i, int novo)
 {
-    tabela_processos[i].estado = novo;
+    struct processo *p;
+
+    p = &tabela_processos[i];
+    metricas_muda_estado(p->metricas, p->estado, novo);
+    p->estado = novo;
 }
 
 // imprime "pid P (programa)"
@@ -88,12 +94,13 @@ void escreve_pid(struct processo *p)
 }
 
 // SO_CRIA_PROC: cria um processo do programa e o deixa pronto.
-// Devolve o pid, ou -1 (programa não existe, tabela cheia, sem memória).
+// Devolve o pid, ou -1 (programa não existe, tabela cheia, sem memória,
+// sem registro de métricas).
 int cria_processo(int programa)
 {
     struct processo *p;
     int i;
-    int k;
+    int m;
 
     if (!programa_existe(programa)) {
         return -1;
@@ -107,12 +114,17 @@ int cria_processo(int programa)
     if (cria_memoria_do_processo(i) < 0) {
         return -1;
     }
-
-    // registradores iniciais: começa no endereço virtual 0, com a pilha no
-    // topo, em modo usuário (S=0), sem E/S (I=0) e com paginação (P=1)
-    for (k = 0; k < 16; k++) {
-        p->quadro[k] = 0;
+    m = metricas_novo_processo(proximo_pid, programa);
+    if (m < 0) {
+        libera_memoria_do_processo(i);
+        return -1;
     }
+    p->metricas = m;
+
+    // registradores iniciais: todos zero, menos estes. Começa no endereço
+    // virtual 0, com a pilha no topo, em modo usuário (S=0), sem E/S (I=0)
+    // e com paginação (P=1)
+    copia_quadro(registradores_zerados, p->quadro);
     p->quadro[Q_IP] = 0;
     p->quadro[Q_SP] = 0xFFFE;
     p->quadro[Q_SR] = SR_P;
@@ -149,12 +161,13 @@ void mata_processo(int i)
         atual = -1;
     }
     muda_estado(i, LIVRE);
+    metricas_terminou(p->metricas);
     libera_memoria_do_processo(i);
 
     k_puts("\n[SO] fim ");
     escreve_pid(p);
     k_puts(", ");
-    k_int(0);
+    k_int(metricas_faltas(p->metricas));
     k_puts(" faltas de pagina\n");
 
     for (k = 0; k < MAX_PROCESSOS; k++) {

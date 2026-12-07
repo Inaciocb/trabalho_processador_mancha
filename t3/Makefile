@@ -117,7 +117,7 @@ build/tabela_disco.h: build/disco.img
 disco: build/disco.img build/executor
 
 # ============================================================ NÚCLEO
-NUCLEO_C = so processos escalonador chamadas paginacao quadros disco console tempo
+NUCLEO_C = so processos escalonador chamadas paginacao quadros disco metricas console tempo
 
 # Cada configuração compila numa pasta própria, por exemplo
 # build/nucleo/e2-q4-i5000-f999-lru-init/. Assim, trocar um parâmetro

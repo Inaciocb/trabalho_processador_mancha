@@ -164,6 +164,7 @@ void escalonador_relogio(void)
         quantum_restante = QUANTUM;  // ninguém esperando: continua com outro quantum
         return;
     }
+    metricas_preempcao(processo_no_indice(i)->metricas);
     processo_perdeu_cpu(i);
     define_indice_atual(-1);
     torna_pronto(i);

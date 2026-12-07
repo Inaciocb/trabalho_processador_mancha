@@ -185,6 +185,19 @@ void desmapeia_codigo(int i, int pagina);
 int  pagina_foi_acessada(int i, int pagina);
 int  trata_falta_de_pagina(int i);       // 1 = resolvida, 0 = matar
 
+// ---------------------------------------------------------------- metricas.c
+void metricas_inicia(void);
+int  metricas_novo_processo(int pid, int programa);   // índice, ou -1
+void metricas_muda_estado(int m, int antigo, int novo);
+void metricas_terminou(int m);
+void metricas_interrupcao(int irq);
+void metricas_preempcao(int m);
+void metricas_falta(int m);
+int  metricas_faltas(int m);
+void metricas_substituicao(void);
+void metricas_cpu_ociosa(int ociosa);
+void imprime_metricas(void);
+
 // ---------------------------------------------------------------- so.c
 void so_inicia(int *quadro);
 void so_trata_interrupcao(int irq, int *quadro);
