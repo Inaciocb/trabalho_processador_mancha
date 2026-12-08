@@ -14,13 +14,14 @@ manual da CPU em `enunciados/mancha.pdf` (seção 8 = paginação).
 | `bios_mancha/` | Firmware: `src/bios.asm` (vetor, drivers, `trap 7` + `tabela_syscalls`) e exemplos (`multitarefa_c`, `paginacao_usuario*`, `paginacao_disco*`). `README.md` é a referência técnica principal | Só ler |
 | `t1/` | **T1** (gera_aleatorio, mede_execucao, le_relogio, teste_aleatorio) + README + Makefile | Concluído |
 | `t2/` | **T2** (antes `so/`): mini SO (processos, 3 escalonadores, bloqueio, métricas). `t2/README.md` documenta arquitetura e decisões | Concluído, congelado |
-| `t3/` | **T3** legível: Partes I, II e III prontas (plano em `docs/plano-t3.md`). `t3/README.md` é a referência | Sim |
+| `t3/` | **T3** legível: Partes I, II e III prontas (plano em `.claude/plano-t3.md`). `t3/README.md` é a referência | Sim |
 | `enunciados/` | PDFs dos trabalhos e `mancha.pdf` | — |
-| `aulas/` | material de estudo do usuário, **ignorado pelo git**, máx. ~400 linhas no total; atualizado a cada tarefa do plano | Sim |
+| `aulas/` | material de estudo do usuário, **ignorado pelo git**, máx. 400 linhas; exercícios com `aulas/corrigir.sh` | Sim |
 
-Os arquivos `.asm` gerados e binários em `bios_mancha/exemplos/*`, `compilador_c/exemplos/*`
-e `*/bin/` costumam aparecer modificados no `git status` só por recompilação — não são
-mudanças reais; não commitar sem o usuário pedir.
+Tudo o que o `make` gera (`bin/`, `build/`, `*.mob`, `*.bin`, `*.img` e os `.asm` que o mcc
+gera a partir de um `.c`) está no `.gitignore`: num clone novo, rode `make` na raiz.
+Também ignorados: `aulas/`, `.claude/` (agentes programador/revisor/professor e o plano
+antigo `plano-t3.md`).
 
 ## Os enunciados em resumo
 
