@@ -1,0 +1,13 @@
+Escalonadores: programa init, relogio a cada 10000 instrucoes
+(tempos em instrucoes; quantum em tiques do relogio)
+
+escalonador  quantum  tempo total tempo ocioso preempcoes  faltas
+simples            1      2216094       542856          0      18
+simples            4      2216094       542856          0      18
+simples           16      2216094       542767          0      18
+round-robin        1      3002189            0        268      20
+round-robin        4      2582962            0         52      20
+round-robin       16      2510758            0         12      20
+prioridade         1      3167783            0        289      20
+prioridade         4      2578114            0         51      20
+prioridade        16      2381749            0         11      20

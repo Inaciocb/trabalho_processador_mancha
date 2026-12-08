@@ -1,0 +1,22 @@
+# ---- material de estudo e ferramentas pessoais (não vão para o repositório)
+aulas/
+.claude/
+.superpowers/
+
+# ---- arquivos do sistema
+.DS_Store
+
+# ---- tudo o que o "make" gera (rode "make" na raiz para recriar)
+bin/
+build/
+*.dSYM/
+*.mob
+*.bin
+*.img
+
+# .asm gerados pelo compilador mcc a partir de um .c com o mesmo nome
+compilador_c/rt/biblioteca.asm
+compilador_c/exemplos/*.asm
+bios_mancha/exemplos/*_c/kernel.asm
+bios_mancha/exemplos/paginacao_disco_c/processoA.asm
+bios_mancha/exemplos/paginacao_disco_c/processoB.asm
