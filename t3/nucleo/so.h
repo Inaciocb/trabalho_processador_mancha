@@ -2,8 +2,8 @@
 // que outro arquivo chama, arquivo por arquivo.
 //
 // O mcc não tem "extern": uma variável global só existe no arquivo que a
-// define. Por isso os arquivos do núcleo conversam só por funções, e todas
-// estão declaradas aqui. Para saber onde algo está, procure aqui primeiro.
+// define. Por isso os arquivos do núcleo conversam só por funções, e as
+// que outro arquivo chama estão declaradas aqui. Para saber onde algo está, procure aqui primeiro.
 
 #ifndef SO_H
 #define SO_H

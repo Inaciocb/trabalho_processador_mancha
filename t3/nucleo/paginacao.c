@@ -173,6 +173,11 @@ int trata_falta_de_pagina(int i)
     // 4. a página do ip já está presente: então quem faltou foi um acesso a
     //    DADOS. A CPU não guarda o endereço do dado, então não há o que
     //    carregar: é um acesso fora do mapa (ex.: a pilha passou de 0xFE00)
+    //    Limite conhecido: numa falta de dado o ip salvo já aponta a instrução
+    //    seguinte. Se a que errou é a última da página e a seguinte ainda não
+    //    foi carregada, o SO carrega essa página e a instrução errada é pulada
+    //    em vez de o processo morrer. Só ocorre com programa errado; distinguir
+    //    exigiria decodificar a instrução anterior.
     if ((tabela_do_processo(i)[pagina] & MASCARA_TIPO) != 0) {
         return 0;
     }

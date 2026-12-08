@@ -77,6 +77,18 @@ A CPU salva os 16 registradores do processo (o "quadro") na pilha e pula para
 6. se a página começa no meio de uma instrução de 4 bytes: `ip -= 2`;
 7. o processo continua e repete a instrução.
 
+## Decisões e limites
+
+- Só páginas de **código** são vítimas, então uma página modificada (tipo 3) nunca volta ao
+  disco: dados não poderiam ser recarregados, pois a CPU não guarda o endereço do dado que faltou.
+- Há só ~50 quadros para processos porque o disco da BIOS recebe o endereço de memória em 16 bits.
+- Falta de dado na última instrução de uma página cujo sucessor não foi carregado: a instrução
+  é pulada em vez de o processo morrer (só com programa errado; ver passo 4 em `paginacao.c`).
+- Custo do LRU: ~200 instruções por página de código a cada tique; com ~40 páginas de código
+  na memória um tique passaria de `INTERVALO` (o `testar.sh` vigia isso).
+- No máximo 24 processos criados por execução (`MAX_REGISTROS` em `metricas.c`).
+- `make testar` roda 11 cenários.
+
 ## Resultados (`resultados/paginacao.txt`)
 
 Programa `grande`: 13 páginas de código; a `parte1` é chamada entre cada uma das outras.

@@ -47,7 +47,7 @@ mudanças reais; não commitar sem o usuário pedir.
 
 ## Estado atual do T3 (dez/2026)
 
-- Partes I, II e III implementadas em `t3/`, 14 cenários em `make testar`, relatório em
+- Partes I, II e III implementadas em `t3/`, 11 cenários em `make testar`, relatório em
   `t3/resultados/`. O T3 antigo (`so3/`) foi removido do git (está no histórico).
 - Decisões que diferem do enunciado ao pé da letra (explicadas no código e nas aulas):
   só páginas de **código** são vítimas e nada volta ao disco (código é só leitura; dados
@@ -69,7 +69,8 @@ mudanças reais; não commitar sem o usuário pedir.
   Entrada = `(tipo<<14)|(acesso<<13)|quadro`; tipo 0 ausente, 1 só leitura,
   2 RW limpa, 3 RW modificada.
 - `pilha_sistema` é reaproveitada por toda interrupção: nada que deva sobreviver a um
-  `rete` mora lá; o núcleo roda em `pilha_nucleo` (pegadinha documentada no README da BIOS).
+  `rete` mora lá; o núcleo do t3 roda nessa mesma pilha, abaixo do quadro (`ponte.asm`,
+  `_so_entrada_comum`), por isso nunca liga interrupções.
 - Disco: `bios_disco_le_setor` síncrono; setor linear `lin` → face `lin/720`,
   trilha `(lin/18)%40`, setor `lin%18`.
 - Relógio portas 0x20–0x23 (contador/limite), controlador de interrupções 0x30.
@@ -87,7 +88,7 @@ mudanças reais; não commitar sem o usuário pedir.
   sentidos a toda interrupção; sem processo, roda `so_ocioso` (sr=0xA000).
 - `processos.c` (tabela de 8, pid de série, `muda_estado` avisa as métricas),
   `escalonador.c` (fila via `proximo`; `#if ESCALONADOR`), `chamadas.c` (5 chamadas; E/S
-  sempre bloqueia), `metricas.c` (24 registros que sobrevivem à morte), `console.c`,
+  na hora se o dispositivo está pronto, senão bloqueia), `metricas.c` (24 registros que sobrevivem à morte), `console.c`,
   `tempo.c` (`struct t32` = a*10000+b; `ja_adiantado` trata o relógio que zera com o
   núcleo rodando).
 - `paginacao.c`: `cria_memoria_do_processo` (tabela, pilha na página 127, dados do disco;
@@ -95,8 +96,8 @@ mudanças reais; não commitar sem o usuário pedir.
   `libera_memoria_do_processo` (percorre a tabela), `trata_falta_de_pagina` (7 perguntas;
   `ip-2` se a página "começa no meio").
 - `quadros.c`: info por quadro {uso, dono, pagina, idade}; livres numa pilha; `fila_codigo`
-  (quadros de código em ordem de chegada; devolver só marca `fila_suja`, a fila é
-  compactada antes de usar); vítima FIFO = cabeça, LRU = menor idade; `envelhece_quadros`
+  (quadros de código em ordem de chegada; a fila tem sempre só quadros de código;
+  `arruma_fila_de_codigo` tira os devolvidos ao liberar); vítima FIFO = cabeça, LRU = menor idade; `envelhece_quadros`
   a cada tique; página nova entra com idade 255. Quadros alcançáveis: do fim do núcleo
   (`fim.asm`) até 103 (0xD000 = pilhas da BIOS), limitados por `QUADROS`.
 - `disco.c` + `build/tabela_disco.h` (gerada por `ferramentas/gera_disco.c`): setores de
@@ -105,7 +106,7 @@ mudanças reais; não commitar sem o usuário pedir.
   pontos de entrada, portas, `copia_quadro`, `zera_quadro`, `disco_le`, `para`,
   `so_ocioso`. Convenções: BIOS (args em r0..r3) e mcc (pilha, `_f_<nome>`).
 - `programas/`: `init calc eco misto eterno invasor ola protecao vetor autocod salto pilha
-  gemeo varios cruza grande`; `base/` tem `entrada.asm` (palavra 4 = fim do código, 6 =
+  gemeo varios grande`; `base/` tem `entrada.asm` (palavra 4 = fim do código, 6 =
   fim dos dados), `inicio_dados.asm` (`.org 0x8000`), `fim.asm`, `so.h`,
   `biblioteca_usuario.c`, `runtime_so.asm`. Código e dados nunca dividem página.
 - `testes/testar.sh`: `cenario <nome> "<params>" <regex>...`; também falha se o maior
@@ -123,7 +124,7 @@ make                                  # ajuda: comandos e parâmetros
 make rodar                            # roda sem interface (executor)
 make rodar ESCALONADOR=3 QUANTUM=2 PROGRAMA=protecao QUADROS=10 SUBSTITUICAO=fifo
 make tela                             # simulador com interface
-make testar                           # 14 cenários
+make testar                           # 11 cenários
 make relatorio                        # resultados/escalonadores.txt e paginacao.txt
 ```
 Cada configuração compila em `build/nucleo/e<E>-q<Q>-i<I>-f<QUADROS>-<subst>-<prog>/`.
@@ -153,7 +154,7 @@ Se mexer em `compilador_c` ou `simulador_completo`, recompilar com `make` nessas
 - Explicar em português, ligando o código ao item do enunciado (ex.: "T3 Parte II,
   item da falta de código"). Quando o usuário disser "parte I/II/III", perguntar ou
   inferir se é do T2 ou T3 — por padrão é **T3**.
-- Antes de afirmar que algo funciona, rodar `make` / `make roda` / `make testes` e
+- Antes de afirmar que algo funciona, rodar `make` / `make rodar` / `make testar` e
   mostrar a saída relevante (linhas `[SO] ...`).
 - Commits: em português, mensagens curtas no estilo "T3 etapa N: ..."; não commitar
   binários/asm gerados das outras pastas sem pedido.
