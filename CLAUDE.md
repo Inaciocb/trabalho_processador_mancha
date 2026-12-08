@@ -110,7 +110,7 @@ antigo `plano-t3.md`).
   (o `init` mostra int 1, int 5 e dois `gemeo`; o `grande` é o da paginação); `base/` tem `entrada.asm` (palavra 4 = fim do código, 6 =
   fim dos dados), `inicio_dados.asm` (`.org 0x8000`), `fim.asm`, `so.h`,
   `biblioteca_usuario.c`, `runtime_so.asm`. Código e dados nunca dividem página.
-- `testes/testar.sh`: `cenario <nome> "<params>" <regex>...`; também falha se o maior
+- `testes/testar.sh`: `cenario <nome> "<params>" <regex>...` (regex com prefixo `!`: esse texto NÃO pode aparecer); também falha se o maior
   trecho do núcleo ≥ INTERVALO. Saídas em `build/testes/<nome>.txt`.
 
 ### Adicionar um programa de usuário

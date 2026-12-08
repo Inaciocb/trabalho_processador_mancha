@@ -30,8 +30,15 @@ Parâmetros valem em qualquer comando, por exemplo `make rodar PROGRAMA=grande Q
 
 Cada configuração compila numa pasta própria em `build/nucleo/`.
 
-`make rodar` (o padrão) roda o `init`, que mostra a proteção (int 1 e int 5, só o culpado
-morre) e depois dois `gemeo` ao mesmo tempo, isolados.
+`make rodar` (o padrão) roda o `init`, que mostra a proteção (int 1 e int 5; com quadros
+suficientes, só o culpado morre) e depois dois `gemeo` ao mesmo tempo, isolados.
+
+As saídas dos dois `gemeo` saem misturadas caractere a caractere porque a console é
+compartilhada (cada um escreve quando é a sua vez na CPU). Isso não é memória
+compartilhada: cada um conta só até 5, na sua própria variável.
+
+As chamadas de sistema do T2 (`SO_LE`, `SO_MATA_PROC` etc.) continuam no núcleo, mas o T3
+não as testa mais (os testes delas ficaram no `t2/`).
 
 ## Os 5 programas de usuário
 
@@ -91,6 +98,13 @@ A CPU salva os 16 registradores do processo (o "quadro") na pilha e pula para
 7. o processo continua e repete a instrução.
 
 ## Decisões e limites
+
+- **Sem página de código para tirar.** Se todos os quadros estão ocupados por tabela,
+  dados e pilha, não há página de código para tirar: o próximo processo que faltar morre
+  com int 5, mesmo sem culpa. Ex.: `make rodar QUADROS=9` (ou 6): o `init` morre em
+  `ip=003A` porque a criação dos `gemeo` tira as páginas de código dele. A criação não
+  reserva quadros de código. Acontece com `fifo` e `lru` e com os 3 escalonadores; o
+  padrão (`QUADROS=999`) não cai nisso.
 
 - Só páginas de **código** são vítimas, então uma página modificada (tipo 3) nunca volta ao
   disco: dados não poderiam ser recarregados, pois a CPU não guarda o endereço do dado que faltou.

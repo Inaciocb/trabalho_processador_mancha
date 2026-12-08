@@ -20,7 +20,6 @@ SUBSTITUICAO ?= lru
 # programa do primeiro processo
 PROGRAMA ?= init
 
-
 # programas de usuário; a posição na lista é o número do programa
 # (PROG_INIT = 0, PROG_GEMEO = 1...). Programa novo entra no FIM da lista.
 PROGRAMAS = init gemeo escreve_no_codigo fora_da_memoria grande
@@ -151,7 +150,7 @@ nucleo: $(NUCLEO)/so.mob
 
 # ============================================================ RODAR E TESTAR
 rodar: $(NUCLEO)/so.mob build/disco.img build/executor
-	build/executor -n 20000000 -D build/disco.img $(NUCLEO)/so.mob $(ENTRADA)
+	build/executor -n 20000000 -D build/disco.img $(NUCLEO)/so.mob
 
 tela: $(NUCLEO)/so.mob build/disco.img
 	$(SIMULADOR) $(NUCLEO)/so.mob -D build/disco.img

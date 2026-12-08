@@ -23,20 +23,16 @@ cenario() {
     saida=build/testes/$nome.txt
     make -s rodar $parametros > "$saida" 2>&1
     for padrao in "$@"; do
+        erro=
         case $padrao in
-        '!'*)
-            if grep -qE -- "${padrao#!}" "$saida"; then
-                echo "FALHOU $nome: apareceu /${padrao#!}/ (veja $saida)"
-                falhas=$((falhas + 1))
-                return
-            fi ;;
-        *)
-            if ! grep -qE -- "$padrao" "$saida"; then
-                echo "FALHOU $nome: faltou /$padrao/ (veja $saida)"
-                falhas=$((falhas + 1))
-                return
-            fi ;;
+        '!'*) grep -qE -- "${padrao#!}" "$saida" && erro="apareceu /${padrao#!}/" ;;
+        *)    grep -qE -- "$padrao" "$saida" || erro="faltou /$padrao/" ;;
         esac
+        if [ -n "$erro" ]; then
+            echo "FALHOU $nome: $erro (veja $saida)"
+            falhas=$((falhas + 1))
+            return
+        fi
     done
     # o núcleo roda com interrupções desligadas: se ficar mais que INTERVALO
     # instruções seguidas lá dentro, um tique do relógio se perde
