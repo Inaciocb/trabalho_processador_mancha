@@ -96,9 +96,9 @@ Programa `grande`: 13 páginas de código; a `parte1` é chamada entre cada uma 
 - **Mínimo: 5 quadros** nos dois algoritmos (tabela + dados + pilha + 2 de código, porque
   uma instrução pode estar partida entre duas páginas). Com 4 o processo não termina.
 - Com 16 ou mais quadros todo o código cabe: 13 faltas, nenhuma substituição.
-- De 8 a 14 quadros o **LRU faz menos faltas** (14 quadros: 23 × 42 do FIFO; 10: 34 × 51):
+- De 8 a 14 quadros o **LRU faz menos faltas** (14 quadros: 20 × 40 do FIFO; 10: 32 × 47):
   ele guarda a `parte1`, que é usada o tempo todo.
-- Com 6 e 7 quadros o **FIFO faz menos faltas**: as páginas em uso não cabem e se revezam
-  em ciclo, o pior caso do LRU (ele descarta a página que vai voltar logo).
+- Com 6 e 7 quadros o **FIFO faz menos faltas** (6: 121 × 237): as páginas em uso não cabem
+  e se revezam em ciclo, o pior caso do LRU (ele descarta a página que vai voltar logo).
 - O LRU sempre gasta **mais tempo total**: envelhecer as páginas custa núcleo a cada tique
-  (com 30 quadros: 1,18 milhão × 0,86 milhão de instruções, com as mesmas 13 faltas).
+  (com 30 quadros: 1,15 milhão × 0,86 milhão de instruções, com as mesmas 13 faltas).
