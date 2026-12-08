@@ -14,6 +14,7 @@ falhas=0
 total=0
 
 # cenario <nome> "<parâmetros do make>" <regex> <regex>...
+# (uma regex começando com "!" tem de NÃO aparecer na saída)
 cenario() {
     nome=$1
     parametros=$2
@@ -22,11 +23,20 @@ cenario() {
     saida=build/testes/$nome.txt
     make -s rodar $parametros > "$saida" 2>&1
     for padrao in "$@"; do
-        if ! grep -qE -- "$padrao" "$saida"; then
-            echo "FALHOU $nome: faltou /$padrao/ (veja $saida)"
-            falhas=$((falhas + 1))
-            return
-        fi
+        case $padrao in
+        '!'*)
+            if grep -qE -- "${padrao#!}" "$saida"; then
+                echo "FALHOU $nome: apareceu /${padrao#!}/ (veja $saida)"
+                falhas=$((falhas + 1))
+                return
+            fi ;;
+        *)
+            if ! grep -qE -- "$padrao" "$saida"; then
+                echo "FALHOU $nome: faltou /$padrao/ (veja $saida)"
+                falhas=$((falhas + 1))
+                return
+            fi ;;
+        esac
     done
     # o núcleo roda com interrupções desligadas: se ficar mais que INTERVALO
     # instruções seguidas lá dentro, um tique do relógio se perde
@@ -42,48 +52,33 @@ cenario() {
 
 # ---------------------------------------------------------------- Parte I
 
-# um processo sozinho: cria, escreve pela chamada de sistema, termina
-cenario ola "PROGRAMA=ola" \
-    '\[SO\] cria pid 1 \(ola\)' \
-    '\[SO\] fim pid 1 \(ola\)' \
-    '\[SO\] fim do sistema'
-
-# o cenário do T2: vários processos, bloqueio na leitura, espera e morte
+# o init cria escreve_no_codigo e fora_da_memoria (cada um morre) e depois
+# dois gemeo, que terminam isolados um do outro; a maquina continua sempre
 cenario init "" \
-    '\[SO\] pid 6 \(invasor\) morto: instrucao privilegiada \(int 2\)' \
-    '\[SO\] fim pid 3 \(eco\)' \
-    '\[SO\] fim pid 5 \(eterno\)' \
-    '\[SO\] fim pid 7 \(ola\)' \
-    '\[SO\] fim pid 1 \(init\)' \
-    'processos criados: +7' \
-    'tempo total: +[0-9]+ instr' \
-    'quadros em uso no fim: +0' \
-    '\[SO\] fim pid 2 \(calc\), [1-9][0-9]* faltas de pagina' \
+    '\[SO\] pid 2 \(escreve_no_codigo\) morto: escrita proibida \(int 1\)' \
+    '\[SO\] pid 3 \(fora_da_memoria\) morto: pagina ausente \(int 5\)' \
+    '\[SO\] fim pid 4 \(gemeo\), [1-9][0-9]* faltas de pagina' \
+    '\[SO\] fim pid 5 \(gemeo\), [1-9][0-9]* faltas de pagina' \
     '\[SO\] fim pid 1 \(init\), [1-9][0-9]* faltas de pagina' \
+    '\[SO\] fim do sistema' \
+    '!\(gemeo\) morto' '!\(init\) morto' \
+    'processos criados: +5' \
+    'tempo total: +[0-9]+ instr' \
     'faltas de pagina: +[1-9]' \
-    'memoria: [0-9]+ quadros para processos \([0-9]+ a 103\)'
+    'memoria: [0-9]+ quadros para processos \([0-9]+ a 103\)' \
+    'quadros em uso no fim: +0'
 
 # o mesmo, com os outros dois escalonadores
-cenario init_prioridade "ESCALONADOR=3" '\[SO\] fim pid 1 \(init\)'
-cenario init_simples    "ESCALONADOR=1" '\[SO\] fim pid 1 \(init\)'
+cenario init_prioridade "ESCALONADOR=3" \
+    '\[SO\] fim pid 1 \(init\)' 'processos criados: +5' 'quadros em uso no fim: +0'
+cenario init_simples "ESCALONADOR=1" \
+    '\[SO\] fim pid 1 \(init\)' 'processos criados: +5' 'quadros em uso no fim: +0'
 
-# escrita no código -> int 1; salto e pilha fora do mapa -> int 5; a máquina continua
-cenario protecao "PROGRAMA=protecao" \
-    '\[SO\] pid 2 \(vetor\) morto: escrita proibida \(int 1\)' \
-    '\[SO\] pid 3 \(autocod\) morto: escrita proibida \(int 1\)' \
-    '\[SO\] pid 4 \(salto\) morto: pagina ausente \(int 5\)' \
-    '\[SO\] pid 5 \(pilha\) morto: pagina ausente \(int 5\)' \
-    '\[SO\] fim pid 6 \(gemeo\)' '\[SO\] fim pid 7 \(gemeo\)' \
-    '\[SO\] fim pid 1 \(protecao\)' 'quadros em uso no fim: +0'
-
-# o mesmo binário vira 7 processos ao mesmo tempo (limite da tabela)
-cenario varios "PROGRAMA=varios" \
-    '\[SO\] fim pid 8 \(gemeo\)' '\[SO\] fim pid 1 \(varios\)' 'quadros em uso no fim: +0'
-
-# a memória acaba no meio da criação do 4º processo: SO_CRIA_PROC devolve -1
-# e os quadros que ele já tinha pego voltam (nada vaza)
-cenario varios_poucos_quadros "PROGRAMA=varios QUADROS=22" \
-    '\[SO\] fim pid 3 \(gemeo\)' '\[SO\] fim pid 1 \(varios\)' 'quadros em uso no fim: +0'
+# a memoria acaba no meio da criacao do 5o processo: SO_CRIA_PROC devolve -1,
+# os quadros que ele ja tinha pego voltam (nada vaza) e o init segue em frente
+cenario init_poucos_quadros "QUADROS=7" \
+    '\[SO\] fim pid 4 \(gemeo\)' '\[SO\] fim pid 1 \(init\)' \
+    '!\(gemeo\) morto' 'processos criados: +4' 'quadros em uso no fim: +0'
 
 # ---------------------------------------------------------------- Parte III
 
@@ -96,10 +91,13 @@ cenario grande_fifo "PROGRAMA=grande SUBSTITUICAO=fifo QUADROS=5" \
 cenario grande_lru "PROGRAMA=grande SUBSTITUICAO=lru QUADROS=5" \
     'grande: 3360 voltas' '\[SO\] fim pid 1 \(grande\)' 'substituicoes: +[1-9]'
 
-# processos morrem segurando páginas na fila de código (QUADROS=7 aperta a
-# memória: sem arruma_fila_de_codigo ao liberar, o contador de quadros quebra)
-cenario protecao_fifo "PROGRAMA=protecao SUBSTITUICAO=fifo QUADROS=7" \
-    '\[SO\] fim pid 1 \(protecao\)' 'quadros em uso no fim: +0'
+# processos morrem segurando paginas na fila de codigo e a memoria aperta:
+# sem arruma_fila_de_codigo ao liberar, um quadro que ja virou dado de um
+# gemeo ainda esta na fila, vira vitima e o gemeo morre sem culpa
+cenario init_lru_apertado "SUBSTITUICAO=lru QUADROS=10" \
+    '\[SO\] pid 2 \(escreve_no_codigo\) morto' \
+    '\[SO\] fim pid 4 \(gemeo\)' '\[SO\] fim pid 5 \(gemeo\)' \
+    '!\(gemeo\) morto' '!\(init\) morto' 'quadros em uso no fim: +0'
 
 # nem o primeiro processo cabe
 cenario sem_memoria "QUADROS=2" \

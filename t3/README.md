@@ -14,7 +14,7 @@ Tudo dentro desta pasta (`t3/`):
 | `make rodar` | compila o que mudou e roda o SO sem a tela; a saída vai para o terminal |
 | `make tela` | roda no simulador com a interface (console, registradores, memória) |
 | `make testar` | roda os cenários de `testes/testar.sh` e diz `OK`/`FALHOU` para cada um |
-| `make relatorio` | gera `resultados/escalonadores.txt` e `resultados/paginacao.txt` |
+| `make relatorio` | gera `resultados/paginacao.txt` (`grande`, FIFO × LRU, cada vez menos quadros) |
 | `make limpar` | apaga `build/` |
 
 Parâmetros valem em qualquer comando, por exemplo `make rodar PROGRAMA=grande QUADROS=8`:
@@ -26,9 +26,22 @@ Parâmetros valem em qualquer comando, por exemplo `make rodar PROGRAMA=grande Q
 | `INTERVALO` | 10000 | instruções entre interrupções de relógio (tem de ser maior que o maior trecho do núcleo) |
 | `QUADROS` | 999 | máximo de quadros físicos para os processos (999 = todos) |
 | `SUBSTITUICAO` | lru | `fifo` ou `lru` |
-| `PROGRAMA` | init | programa do primeiro processo (`programas/<nome>.c`) |
+| `PROGRAMA` | init | programa do primeiro processo: `init` ou `grande` |
 
 Cada configuração compila numa pasta própria em `build/nucleo/`.
+
+`make rodar` (o padrão) roda o `init`, que mostra a proteção (int 1 e int 5, só o culpado
+morre) e depois dois `gemeo` ao mesmo tempo, isolados.
+
+## Os 5 programas de usuário
+
+| Programa | O que faz | O que demonstra |
+| --- | --- | --- |
+| `init` | primeiro processo: cria `escreve_no_codigo` e `fora_da_memoria` (esperando cada um morrer), depois dois `gemeo`, espera e sai | roda os outros; sem teste de erro, só o fluxo |
+| `gemeo` | conta de 1 a 5 numa variável global; roda em dois processos com o mesmo binário | vários processos ao mesmo tempo, isolados |
+| `escreve_no_codigo` | tenta escrever no próprio código | proteção: int 1, só ele morre |
+| `fora_da_memoria` | salta para um endereço fora do mapa | proteção: int 5, só ele morre |
+| `grande` | 8 funções de ~1 página cada, com a `parte1` chamada o tempo todo | substituição FIFO × LRU, faltas e tempo conforme os quadros diminuem, mínimo de quadros |
 
 ## Onde está cada coisa
 
@@ -87,7 +100,7 @@ A CPU salva os 16 registradores do processo (o "quadro") na pilha e pula para
 - Custo do LRU: ~200 instruções por página de código a cada tique; com ~40 páginas de código
   na memória um tique passaria de `INTERVALO` (o `testar.sh` vigia isso).
 - No máximo 24 processos criados por execução (`MAX_REGISTROS` em `metricas.c`).
-- `make testar` roda 11 cenários.
+- `make testar` roda 8 cenários.
 
 ## Resultados (`resultados/paginacao.txt`)
 
@@ -96,9 +109,9 @@ Programa `grande`: 13 páginas de código; a `parte1` é chamada entre cada uma 
 - **Mínimo: 5 quadros** nos dois algoritmos (tabela + dados + pilha + 2 de código, porque
   uma instrução pode estar partida entre duas páginas). Com 4 o processo não termina.
 - Com 16 ou mais quadros todo o código cabe: 13 faltas, nenhuma substituição.
-- De 8 a 14 quadros o **LRU faz menos faltas** (14 quadros: 20 × 40 do FIFO; 10: 32 × 47):
+- De 8 a 14 quadros o **LRU faz menos faltas** (14 quadros: 20 faltas × 40 do FIFO; 10: 32 × 47):
   ele guarda a `parte1`, que é usada o tempo todo.
-- Com 6 e 7 quadros o **FIFO faz menos faltas** (6: 121 × 237): as páginas em uso não cabem
+- Com 6 e 7 quadros o **FIFO faz menos faltas** (6: 121 × 221 do LRU; 7: 101 × 118): as páginas em uso não cabem
   e se revezam em ciclo, o pior caso do LRU (ele descarta a página que vai voltar logo).
 - O LRU sempre gasta **mais tempo total**: envelhecer as páginas custa núcleo a cada tique
-  (com 30 quadros: 1,15 milhão × 0,86 milhão de instruções, com as mesmas 13 faltas).
+  (com 30 quadros: 1,14 milhão × 0,85 milhão de instruções, com as mesmas 13 faltas).

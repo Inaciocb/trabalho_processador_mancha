@@ -20,13 +20,10 @@ SUBSTITUICAO ?= lru
 # programa do primeiro processo
 PROGRAMA ?= init
 
-# o que "alguém digita" na console durante a execução (instrução:texto)
-ENTRADA ?= -e 300000:ola -e 900000:mundo -e 2000000:fim
 
 # programas de usuário; a posição na lista é o número do programa
-# (PROG_INIT = 0, PROG_CALC = 1...). Programa novo entra no FIM da lista.
-PROGRAMAS = init calc eco misto eterno invasor ola protecao vetor autocod \
-            salto pilha gemeo varios grande
+# (PROG_INIT = 0, PROG_GEMEO = 1...). Programa novo entra no FIM da lista.
+PROGRAMAS = init gemeo escreve_no_codigo fora_da_memoria grande
 
 # ============================================================ FERRAMENTAS
 RAIZ      = ..
@@ -45,7 +42,7 @@ ajuda:
 	@echo "  make rodar      compila tudo e roda o SO sem a tela do simulador"
 	@echo "  make tela       roda o SO no simulador com a tela (console, registradores)"
 	@echo "  make testar     roda todos os cenarios de teste (OK ou FALHOU)"
-	@echo "  make relatorio  gera resultados/escalonadores.txt e resultados/paginacao.txt"
+	@echo "  make relatorio  gera resultados/paginacao.txt (grande, FIFO x LRU)"
 	@echo "  make disco      so compila os programas de usuario e monta o disco"
 	@echo "  make limpar     apaga build/"
 	@echo ""
@@ -55,7 +52,7 @@ ajuda:
 	@echo "  INTERVALO     instrucoes entre interrupcoes de relogio   (agora: $(INTERVALO))"
 	@echo "  QUADROS       maximo de quadros para processos           (agora: $(QUADROS))"
 	@echo "  SUBSTITUICAO  fifo ou lru                                (agora: $(SUBSTITUICAO))"
-	@echo "  PROGRAMA      programa do primeiro processo              (agora: $(PROGRAMA))"
+	@echo "  PROGRAMA      init (padrao) ou grande, o primeiro processo (agora: $(PROGRAMA))"
 
 limpar:
 	rm -rf build
@@ -73,7 +70,7 @@ build/gera_disco: ferramentas/gera_disco.c
 	$(CC) -std=gnu11 -O2 -I$(SIM_SRC) -o $@ $< $(SIM_SRC)/instrucao.c
 
 # ============================================================ PROGRAMAS DE USUÁRIO
-# programas.h: PROG_INIT 0, PROG_CALC 1... na ordem da lista PROGRAMAS
+# programas.h: PROG_INIT 0, PROG_GEMEO 1... na ordem da lista PROGRAMAS
 build/programas.h: Makefile
 	@mkdir -p build
 	@echo "// programas.h -- gerado pelo Makefile a partir de PROGRAMAS; nao editar" > $@
