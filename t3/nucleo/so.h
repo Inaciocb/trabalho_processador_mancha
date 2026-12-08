@@ -1,5 +1,5 @@
-// so.h -- o "índice" do núcleo: constantes, estruturas e a lista de TODAS
-// as funções, arquivo por arquivo.
+// so.h -- o "índice" do núcleo: constantes, estruturas e as funções
+// que outro arquivo chama, arquivo por arquivo.
 //
 // O mcc não tem "extern": uma variável global só existe no arquivo que a
 // define. Por isso os arquivos do núcleo conversam só por funções, e todas
@@ -176,7 +176,7 @@ int  pega_quadro(int dono, int uso, int pagina);   // número do quadro, ou -1
 void devolve_quadro(int q);
 int  quadros_total(void);
 int  quadros_em_uso(void);
-int  escolhe_vitima(void);               // Parte III: quadro de código, ou -1
+void arruma_fila_de_codigo(void);        // Parte III: tira da fila o que não é mais código
 void envelhece_quadros(void);            // Parte III: LRU, a cada tique
 
 // ---------------------------------------------------------------- paginacao.c

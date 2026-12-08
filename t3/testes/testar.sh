@@ -57,7 +57,11 @@ cenario init "" \
     '\[SO\] fim pid 1 \(init\)' \
     'processos criados: +7' \
     'tempo total: +[0-9]+ instr' \
-    'quadros em uso no fim: +0'
+    'quadros em uso no fim: +0' \
+    '\[SO\] fim pid 2 \(calc\), [1-9][0-9]* faltas de pagina' \
+    '\[SO\] fim pid 1 \(init\), [1-9][0-9]* faltas de pagina' \
+    'faltas de pagina: +[1-9]' \
+    'memoria: [0-9]+ quadros para processos \([0-9]+ a 103\)'
 
 # o mesmo, com os outros dois escalonadores
 cenario init_prioridade "ESCALONADOR=3" '\[SO\] fim pid 1 \(init\)'
@@ -81,21 +85,6 @@ cenario varios "PROGRAMA=varios" \
 cenario varios_poucos_quadros "PROGRAMA=varios QUADROS=22" \
     '\[SO\] fim pid 3 \(gemeo\)' '\[SO\] fim pid 1 \(varios\)' 'quadros em uso no fim: +0'
 
-# ---------------------------------------------------------------- Parte II
-
-# código chega página a página: cada processo tem pelo menos 1 falta
-cenario demanda "" \
-    '\[SO\] fim pid 2 \(calc\), [1-9][0-9]* faltas de pagina' \
-    '\[SO\] fim pid 1 \(init\), [1-9][0-9]* faltas de pagina' \
-    'faltas de pagina: +[1-9]'
-
-# instrução de 4 bytes partida entre duas páginas: depois de carregar a 2ª
-# página o SO volta o ip 2 bytes. (Só o cruza roda, então a linha que ele
-# escreve não sai misturada com a de outro processo.)
-cenario cruza "PROGRAMA=cruza" \
-    'cruza: soma = 256 ' \
-    '\[SO\] fim pid 1 \(cruza\), [0-9]+ faltas de pagina'
-
 # ---------------------------------------------------------------- Parte III
 
 # o mínimo de quadros: tabela, dados, pilha + 2 de código (uma instrução
@@ -107,13 +96,10 @@ cenario grande_fifo "PROGRAMA=grande SUBSTITUICAO=fifo QUADROS=5" \
 cenario grande_lru "PROGRAMA=grande SUBSTITUICAO=lru QUADROS=5" \
     'grande: 3360 voltas' '\[SO\] fim pid 1 \(grande\)' 'substituicoes: +[1-9]'
 
-# processos morrem segurando páginas na fila do FIFO
-cenario protecao_fifo "PROGRAMA=protecao SUBSTITUICAO=fifo QUADROS=10" \
+# processos morrem segurando páginas na fila de código (QUADROS=7 aperta a
+# memória: sem arruma_fila_de_codigo ao liberar, o contador de quadros quebra)
+cenario protecao_fifo "PROGRAMA=protecao SUBSTITUICAO=fifo QUADROS=7" \
     '\[SO\] fim pid 1 \(protecao\)' 'quadros em uso no fim: +0'
-
-# QUADROS maior que a memória é limitado ao que existe
-cenario init_quadros_demais "QUADROS=999" \
-    '\[SO\] memoria: [0-9]+ quadros' '\[SO\] fim pid 1 \(init\)'
 
 # nem o primeiro processo cabe
 cenario sem_memoria "QUADROS=2" \

@@ -67,20 +67,17 @@ _f_so_espera_proc:
 ; ------------------------------------------- mancha.h sobre o SO
 
 ; void mancha_out(int porta, int valor) -- só a porta de dados da console
-; (1) faz sentido para um processo. Com o SO sem bloqueio (BLOQUEIO=0) a
-; chamada pode devolver -1: tenta de novo (espera ocupada, como na parte I).
+; (1) faz sentido para um processo. O SO bloqueia o processo até a console
+; aceitar o caractere, então a chamada nunca precisa ser repetida.
 _f_mancha_out:
         push    bp
         ld      bp, sp
         ld      r0, (bp+4)
         cmp     r0, 1
         jmpc    ne, _rso_mo_fim
-_rso_mo_tenta:
         ld      r1, (bp+6)
         ld      r0, SC_ESCREVE
         trap    7
-        cmp     r0, 0
-        jmpc    lt, _rso_mo_tenta
 _rso_mo_fim:
         ld      sp, bp
         pop     bp
@@ -100,11 +97,8 @@ _f_mancha_in:
 _rso_mi_dados:
         cmp     r0, 1
         jmpc    ne, _rso_mi_zero
-_rso_mi_tenta:
         ld      r0, SC_LE
         trap    7
-        cmp     r0, 0
-        jmpc    lt, _rso_mi_tenta
         jmp     _rso_mi_fim
 _rso_mi_zero:
         ld      r0, 0
@@ -122,8 +116,8 @@ _f_mancha_halt:
 
 ; ---------------------------------------------------------- utilitários
 
-; Endereço de retorno colocado pelo SO no topo da pilha de todo processo:
-; se a função do programa retornar, o processo termina aqui.
+; entrada.asm chama main com "call _f_main" e depois salta para cá: se main
+; retornar, o processo termina aqui.
 _f_fim_processo:
         ld      r0, SC_MATA
         ld      r1, 0

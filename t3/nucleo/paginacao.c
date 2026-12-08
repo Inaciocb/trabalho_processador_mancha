@@ -141,6 +141,7 @@ void libera_memoria_do_processo(int i)
     }
     devolve_entrada(tabela, ENTRADA_DADOS + PAGINA_PILHA);
     devolve_quadro(p->tabela_paginas);
+    arruma_fila_de_codigo();
 }
 
 // Interrupção 5: o processo usou uma página ausente. Só um caso tem

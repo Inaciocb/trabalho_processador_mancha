@@ -35,28 +35,19 @@ int livres[MAX_QUADROS];                   // pilha de quadros livres
 int quantos_livres;
 
 // Os quadros de código, na ordem em que foram carregados (o primeiro é o
-// mais antigo). Só eles podem ser vítimas. O FIFO usa a ordem; o LRU só
-// usa a lista para não ter de olhar todos os quadros.
-//
-// Devolver um quadro NÃO o tira da fila na hora (quando um processo morre
-// seriam vários quadros, cada um procurado na fila inteira): ele só deixa
-// de ser QUADRO_CODIGO. Antes de usar a fila, arruma_fila_de_codigo tira
-// de uma vez todos os que deixaram de ser código.
+// mais antigo). Só eles podem ser vítimas. Regra: a fila tem SEMPRE exatamente
+// os quadros de código; quem devolve quadros chama arruma_fila_de_codigo.
 int fila_codigo[MAX_QUADROS];
 int tamanho_fila;
-int fila_suja;              // algum quadro de código foi devolvido?
 
 // ============================================================ FILA DE CÓDIGO
 
+// tira da fila os quadros que deixaram de ser código, mantendo a ordem
 void arruma_fila_de_codigo(void)
 {
     int k;
     int n;
 
-    if (!fila_suja) {
-        return;
-    }
-    fila_suja = 0;
     n = 0;
     for (k = 0; k < tamanho_fila; k++) {
         if (quadros[fila_codigo[k]].uso == QUADRO_CODIGO) {
@@ -78,9 +69,6 @@ void entra_na_fila_de_codigo(int q)
 // marca o quadro q como livre e o põe de volta na pilha
 void devolve_quadro(int q)
 {
-    if (quadros[q].uso == QUADRO_CODIGO) {
-        fila_suja = 1;
-    }
     quadros[q].uso = QUADRO_LIVRE;
     quadros[q].dono = -1;
     quadros[q].pagina = -1;
@@ -111,7 +99,6 @@ void quadros_inicia(void)
 
     // do último para o primeiro: assim o primeiro a sair é o de menor número
     tamanho_fila = 0;
-    fila_suja = 0;
     quantos_livres = 0;
     for (q = ultimo_quadro; q >= primeiro_quadro; q--) {
         devolve_quadro(q);
@@ -141,7 +128,6 @@ int escolhe_vitima(void)
     int q;
     int k;
 
-    arruma_fila_de_codigo();
     if (tamanho_fila == 0) {
         return -1;
     }
@@ -170,7 +156,6 @@ void envelhece_quadros(void)
     int q;
     int k;
 
-    arruma_fila_de_codigo();
     for (k = 0; k < tamanho_fila; k++) {
         q = fila_codigo[k];
         quadros[q].idade = quadros[q].idade / 2;
@@ -198,6 +183,7 @@ int libera_uma_vitima(void)
     desmapeia_codigo(quadros[v].dono, quadros[v].pagina);
     metricas_substituicao();
     devolve_quadro(v);
+    arruma_fila_de_codigo();
     return 0;
 }
 
@@ -214,9 +200,6 @@ int pega_quadro(int dono, int uso, int pagina)
     quantos_livres = quantos_livres - 1;
     q = livres[quantos_livres];
     if (uso == QUADRO_CODIGO) {
-        // q ainda está marcado livre: se sobrou na fila de quando era código,
-        // a arrumação o tira agora, antes de ele entrar de novo no fim
-        arruma_fila_de_codigo();
         entra_na_fila_de_codigo(q);
         // a página chegou porque o processo acabou de usá-la: para o LRU ela
         // é a mais nova de todas (com 128 ela já seria a vítima da próxima
