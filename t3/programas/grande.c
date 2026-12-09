@@ -1,4 +1,6 @@
-// grande: programa com muitas páginas de código, para a Parte III do T3.
+// grande: programa com muitas paginas de codigo. Demonstra o T3: substituicao
+// de paginas FIFO x LRU, faltas e tempo conforme os quadros diminuem, e o
+// minimo de quadros.
 //
 // parte1 ... parte8 têm cerca de uma página de código cada. O main chama
 // parte1 entre cada uma das outras (1, 2, 1, 3, 1, 4 ...): parte1 é a

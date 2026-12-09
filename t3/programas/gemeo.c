@@ -1,5 +1,6 @@
-// gemeo: roda em duas cópias ao mesmo tempo, cada uma contando na sua
-// global; com memória compartilhada o contador pularia números
+// gemeo: conta de 1 a 5 numa variavel global. O init cria dois processos
+// com este mesmo binario: cada um conta na sua copia e os dois mostram
+// 1 a 5. Demonstra o T3: varios processos simultaneos, isolados.
 
 #include "biblioteca_usuario.c"
 

@@ -48,7 +48,7 @@ antigo `plano-t3.md`).
 
 ## Estado atual do T3 (dez/2026)
 
-- Partes I, II e III implementadas em `t3/`, 11 cenários em `make testar`, relatório em
+- Partes I, II e III implementadas em `t3/`, 8 cenários em `make testar`, relatório em
   `t3/resultados/`. O T3 antigo (`so3/`) foi removido do git (está no histórico).
 - Decisões que diferem do enunciado ao pé da letra (explicadas no código e nas aulas):
   só páginas de **código** são vítimas e nada volta ao disco (código é só leitura; dados
@@ -106,11 +106,11 @@ antigo `plano-t3.md`).
 - `ponte.asm`: `_kernel_inicio` (vetor, `tabela_syscalls`, `retomada_escalonador`),
   pontos de entrada, portas, `copia_quadro`, `zera_quadro`, `disco_le`, `para`,
   `so_ocioso`. Convenções: BIOS (args em r0..r3) e mcc (pilha, `_f_<nome>`).
-- `programas/`: `init calc eco misto eterno invasor ola protecao vetor autocod salto pilha
-  gemeo varios grande`; `base/` tem `entrada.asm` (palavra 4 = fim do código, 6 =
+- `programas/` (só 5): `init gemeo escreve_no_codigo fora_da_memoria grande`
+  (o `init` mostra int 1, int 5 e dois `gemeo`; o `grande` é o da paginação); `base/` tem `entrada.asm` (palavra 4 = fim do código, 6 =
   fim dos dados), `inicio_dados.asm` (`.org 0x8000`), `fim.asm`, `so.h`,
   `biblioteca_usuario.c`, `runtime_so.asm`. Código e dados nunca dividem página.
-- `testes/testar.sh`: `cenario <nome> "<params>" <regex>...`; também falha se o maior
+- `testes/testar.sh`: `cenario <nome> "<params>" <regex>...` (regex com prefixo `!`: esse texto NÃO pode aparecer); também falha se o maior
   trecho do núcleo ≥ INTERVALO. Saídas em `build/testes/<nome>.txt`.
 
 ### Adicionar um programa de usuário
@@ -123,10 +123,10 @@ antigo `plano-t3.md`).
 ```sh
 make                                  # ajuda: comandos e parâmetros
 make rodar                            # roda sem interface (executor)
-make rodar ESCALONADOR=3 QUANTUM=2 PROGRAMA=protecao QUADROS=10 SUBSTITUICAO=fifo
+make rodar ESCALONADOR=3 QUANTUM=2 PROGRAMA=grande QUADROS=10 SUBSTITUICAO=fifo
 make tela                             # simulador com interface
-make testar                           # 11 cenários
-make relatorio                        # resultados/escalonadores.txt e paginacao.txt
+make testar                           # 8 cenários
+make relatorio                        # resultados/paginacao.txt (grande, FIFO x LRU)
 ```
 Cada configuração compila em `build/nucleo/e<E>-q<Q>-i<I>-f<QUADROS>-<subst>-<prog>/`.
 Intermediários dos programas em `build/programas/`. O make do macOS compara horários com
